@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImagePDF Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #050505;
+  --glass: rgba(255,255,255,.06);
+  --glass2: rgba(255,255,255,.03);
+  --line: rgba(255,255,255,.10);
+  --line2: rgba(255,255,255,.07);
+  --muted: rgba(255,255,255,.70);
+  --muted2: rgba(255,255,255,.40);
+  --muted3: rgba(255,255,255,.20);
+  --r: 999px;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(600px 300px at 50% -5%, rgba(255,255,255,.07), transparent 60%),
+    radial-gradient(700px 500px at 105% 30%, rgba(109,92,245,.07), transparent 60%),
+    var(--bg);
+  color: #fff;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 64px 1fr;
+  overflow: hidden;
+}
+
+/* ── TOPBAR ── */
+#topbar {
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  gap: 10px;
+  border-bottom: 1px solid var(--line2);
+  background: rgba(5,5,5,.9);
+  backdrop-filter: blur(14px);
+  z-index: 50;
+}
+.logo {
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  margin-right: 4px;
+}
+.logo em { color: #a78bfa; font-style: normal; }
+.sep { width: 1px; height: 26px; background: var(--line); flex-shrink: 0; }
+
+.btn {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s;
+  user-select: none;
+}
+.btn:hover { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.18); }
+.btn.solid { background: #fff; color: #000; border-color: transparent; }
+.btn.solid:hover { background: rgba(255,255,255,.88); }
+.btn.accent { background: #6d5cf5; border-color: #6d5cf5; }
+.btn.accent:hover { background: #8272f7; border-color: #8272f7; }
+
+.save-pill {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted2);
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--line2);
+  padding: 6px 14px;
+  border-radius: var(--r);
+  user-select: none;
+}
+
+/* ── LAYOUT ── */
+#layout {
+  display: grid;
+  grid-template-columns: 252px 1fr;
+  overflow: hidden;
+  height: 100%;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  background: rgba(255,255,255,.018);
+  border-right: 1px solid var(--line2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#sb-head {
+  padding: 16px 16px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line2);
+  flex-shrink: 0;
+}
+#sb-head span {
+  font-size: 0.67rem;
+  font-weight: 800;
+  color: var(--muted2);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.ico-btn {
+  width: 30px; height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 1;
+  transition: all .15s;
+}
+.ico-btn:hover { background: rgba(255,255,255,.10); color: #fff; }
+#folder-list { flex: 1; overflow-y: auto; padding: 10px 8px 16px; }
+.sb-empty {
+  font-size: 0.72rem; font-weight: 600; color: var(--muted2);
+  text-align: center; padding: 22px 12px; line-height: 1.6;
+}
+
+/* folder */
+.fw { margin-bottom: 2px; }
+.fr {
+  display: flex; align-items: center; gap: 7px;
+  padding: 10px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background .12s;
+  user-select: none;
+}
+.fr:hover { background: var(--glass); }
+.fr.af { background: rgba(109,92,245,.28); }
+.farr { font-size: 0.5rem; color: var(--muted2); transition: transform .15s; flex-shrink: 0; }
+.farr.o { transform: rotate(90deg); }
+.fic { font-size: 1rem; flex-shrink: 0; }
+.fn { flex: 1; font-size: 0.84rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc { font-size: 0.63rem; font-weight: 800; color: var(--muted2); background: rgba(255,255,255,.06); padding: 2px 8px; border-radius: var(--r); flex-shrink: 0; }
+.fac { display: none; gap: 3px; }
+.fr:hover .fac { display: flex; }
+.fab {
+  background: transparent; border: none; color: var(--muted2);
+  width: 24px; height: 24px; border-radius: 6px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 0.72rem; transition: all .12s;
+}
+.fab:hover { background: rgba(255,255,255,.08); color: #fff; }
+.fab.d:hover { color: #f87171; }
+
+.pl { padding: 4px 0 4px 22px; display: none; }
+.pl.o { display: block; }
+.pr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 10px; border-radius: 10px;
+  cursor: pointer; transition: background .12s;
+  user-select: none; margin-bottom: 1px;
+}
+.pr:hover { background: var(--glass); }
+.pr.ap { background: rgba(109,92,245,.22); border-left: 2px solid #a78bfa; padding-left: 8px; }
+.pdot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.18); flex-shrink: 0; }
+.pr.ap .pdot { background: #a78bfa; }
+.pn { flex: 1; font-size: 0.8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc { font-size: 0.62rem; font-weight: 700; color: var(--muted2); }
+.px {
+  background: transparent; border: none; color: transparent;
+  width: 18px; height: 18px; border-radius: 4px;
+  cursor: pointer; font-size: 0.65rem;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.pr:hover .px { color: var(--muted2); }
+.pr:hover .px:hover { color: #f87171; }
+.new-pr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 10px;
+  cursor: pointer; opacity: .4; transition: opacity .15s, background .15s;
+  font-size: 0.78rem; font-weight: 700; color: var(--muted);
+}
+.new-pr:hover { opacity: .85; background: var(--glass); }
+
+/* ── MAIN ── */
+#main { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+
+/* empty */
+#es {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px; color: var(--muted2);
+}
+#es .ei { font-size: 3rem; opacity: .3; }
+#es h2 { font-size: 1.05rem; font-weight: 900; color: rgba(255,255,255,.45); }
+#es p { font-size: 0.82rem; text-align: center; max-width: 290px; line-height: 1.65; }
+
+/* editor */
+#pe { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+
+#ebar {
+  padding: 13px 22px;
+  background: rgba(255,255,255,.02);
+  border-bottom: 1px solid var(--line2);
+  display: flex; align-items: center; gap: 14px;
+  flex-shrink: 0;
+}
+.bc { font-size: 0.65rem; font-weight: 800; color: var(--muted2); letter-spacing: .4px; margin-bottom: 3px; }
+#pni {
+  background: transparent; border: none; color: #fff;
+  font-family: inherit; font-size: 1rem; font-weight: 900;
+  outline: none; border-bottom: 1.5px solid transparent;
+  transition: border-color .15s; width: 240px;
+}
+#pni:focus { border-color: #a78bfa; }
+
+#ebody { flex: 1; display: flex; overflow: hidden; }
+#eleft { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* dropzone */
+#dz {
+  margin: 18px 22px 12px;
+  border: 1.5px dashed rgba(255,255,255,.12);
+  border-radius: 18px;
+  padding: 28px 22px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  background: rgba(255,255,255,.02);
+  flex-shrink: 0;
+}
+#dz:hover, #dz.dg { border-color: #a78bfa; background: rgba(109,92,245,.07); }
+#dz h3 { font-size: 0.9rem; font-weight: 800; margin-bottom: 6px; }
+#dz p { font-size: 0.75rem; color: var(--muted2); line-height: 1.7; font-weight: 600; }
+#dz p b { color: #a78bfa; font-weight: 800; }
+#fi, #ii { display: none; }
+
+/* imgs */
+#isec { flex: 1; overflow-y: auto; padding: 0 22px 22px; }
+.ih {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 12px; padding-top: 4px;
+}
+.ih span { font-size: 0.67rem; font-weight: 800; color: var(--muted2); letter-spacing: 1.5px; text-transform: uppercase; flex: 1; }
+#icnt {
+  font-size: 0.67rem; font-weight: 800; color: var(--muted2);
+  background: rgba(255,255,255,.05); border: 1px solid var(--line2);
+  padding: 3px 11px; border-radius: var(--r);
+}
+#il { display: flex; flex-direction: column; gap: 4px; }
+
+/* card */
+.ic {
+  background: rgba(255,255,255,.038);
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  cursor: grab;
+  transition: border-color .15s, background .15s;
+  user-select: none;
+}
+.ic:hover { background: rgba(255,255,255,.06); border-color: var(--line); }
+.ic.dragging { opacity: .3; transform: scale(.97); }
+.ic.dt { border-color: #a78bfa; border-style: dashed; }
+.dh { color: var(--muted3); font-size: 1rem; cursor: grab; flex-shrink: 0; }
+.it { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; background: rgba(255,255,255,.06); flex-shrink: 0; }
+.im { flex: 1; min-width: 0; }
+.in2 { font-size: 0.8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+.ii2 { font-size: 0.67rem; color: var(--muted2); font-weight: 600; }
+
+/* ── IMAGE ACTION BUTTONS — larger, vertical stack on right ── */
+.ia {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.ia-row {
+  display: flex;
+  gap: 4px;
+}
+.ab {
+  height: 34px;
+  min-width: 80px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all .12s;
+  white-space: nowrap;
+}
+.ab:hover { background: rgba(255,255,255,.10); color: #fff; border-color: rgba(255,255,255,.18); }
+.ab.mv { min-width: 54px; }
+.ab.mv:hover { background: rgba(109,92,245,.18); border-color: rgba(109,92,245,.4); color: #c4b5fd; }
+.ab.ins { background: rgba(109,92,245,.09); border-color: rgba(109,92,245,.25); color: #a78bfa; }
+.ab.ins:hover { background: rgba(109,92,245,.22); border-color: rgba(109,92,245,.5); color: #c4b5fd; }
+.ab.del { min-width: 54px; }
+.ab.del:hover { background: rgba(248,113,113,.10); border-color: rgba(248,113,113,.3); color: #f87171; }
+
+/* insert zone */
+.iz {
+  height: 30px; display: flex; align-items: center; justify-content: center;
+  border-radius: 8px; cursor: pointer; transition: all .15s; opacity: 0;
+}
+.iz::before { content: '⊕  insert here'; font-size: 0.62rem; font-weight: 800; color: #a78bfa; letter-spacing: .4px; }
+#il:hover .iz { opacity: .3; }
+#il:hover .iz:hover { opacity: 1; background: rgba(109,92,245,.10); }
+.iz.doi { opacity: 1; background: rgba(109,92,245,.13); border: 1.5px dashed #a78bfa; }
+
+/* preview */
+#pp {
+  width: 330px; background: rgba(255,255,255,.018);
+  border-left: 1px solid var(--line2);
+  display: flex; flex-direction: column; flex-shrink: 0;
+}
+#ph {
+  padding: 14px 16px; border-bottom: 1px solid var(--line2);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+#ph span { font-size: 0.67rem; font-weight: 800; color: var(--muted2); letter-spacing: 1.5px; text-transform: uppercase; }
+#pscroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.ppage { background: #fff; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,.6); position: relative; }
+.ppage img { width: 100%; display: block; }
+.pnum {
+  position: absolute; bottom: 6px; right: 8px;
+  font-size: 0.55rem; font-weight: 900;
+  background: rgba(0,0,0,.55); color: #fff;
+  padding: 2px 7px; border-radius: var(--r);
+}
+#pempty {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 0.72rem; font-weight: 700; color: var(--muted2);
+}
+
+/* modal */
+#mo {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.72); z-index: 100;
+  align-items: center; justify-content: center;
+  backdrop-filter: blur(6px);
+}
+#mo.open { display: flex; }
+.mc {
+  width: 360px;
+  background: rgba(18,18,24,.97);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 22px;
+  padding: 28px 26px 24px;
+  box-shadow: 0 28px 80px rgba(0,0,0,.75);
+}
+.mc h3 { font-size: 1.05rem; font-weight: 900; margin-bottom: 6px; }
+.mc p { font-size: 0.8rem; color: var(--muted2); margin-bottom: 20px; line-height: 1.5; font-weight: 600; }
+.mc input {
+  width: 100%; background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12); color: #fff;
+  padding: 12px 14px; border-radius: 12px;
+  font-family: inherit; font-size: 0.88rem; font-weight: 700;
+  outline: none; margin-bottom: 18px; transition: border-color .15s;
+}
+.mc input:focus { border-color: #a78bfa; }
+.ma { display: flex; gap: 10px; justify-content: flex-end; }
+.mb {
+  height: 42px; padding: 0 22px;
+  border-radius: var(--r); font-family: inherit;
+  font-size: 0.875rem; font-weight: 800;
+  cursor: pointer; border: none; transition: all .15s;
+}
+.mb.c { background: rgba(255,255,255,.07); color: var(--muted); border: 1px solid var(--line); }
+.mb.c:hover { background: rgba(255,255,255,.12); color: #fff; }
+.mb.ok { background: #fff; color: #000; }
+.mb.ok:hover { background: rgba(255,255,255,.88); }
+
+/* toast */
+#toast {
+  position: fixed; bottom: 22px; left: 50%;
+  transform: translateX(-50%) translateY(70px);
+  background: rgba(18,18,24,.97);
+  border: 1px solid rgba(255,255,255,.13);
+  color: #fff; padding: 11px 24px;
+  border-radius: var(--r);
+  font-size: 0.82rem; font-weight: 700;
+  transition: transform .28s cubic-bezier(.34,1.56,.64,1);
+  z-index: 200; pointer-events: none; white-space: nowrap;
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.10); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.20); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="logo">Image<em>PDF</em></div>
+  <div class="sep"></div>
+  <button class="btn" onclick="showNewFolderModal()">📁 New Folder</button>
+  <button class="btn" id="npb" onclick="showNewPdfModal()" style="display:none">📄 New PDF</button>
+  <button class="btn accent" id="dlb" onclick="downloadPDF()" style="display:none">⬇ Download PDF</button>
+  <div class="save-pill" id="spill">● saved</div>
+</div>
+
+<!-- LAYOUT -->
+<div id="layout">
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div id="sb-head">
+      <span>Folders</span>
+      <button class="ico-btn" onclick="showNewFolderModal()" title="New folder">+</button>
+    </div>
+    <div id="folder-list"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <!-- Empty state -->
+    <div id="es">
+      <div class="ei">🗂</div>
+      <h2>Nothing open yet</h2>
+      <p>Create a folder, add PDFs inside it, then drop or paste images. Everything saves automatically to your browser.</p>
+      <button class="btn solid" onclick="showNewFolderModal()">📁 Create first folder</button>
+    </div>
+
+    <!-- PDF Editor -->
+    <div id="pe">
+      <div id="ebar">
+        <div>
+          <div class="bc" id="bc"></div>
+          <input id="pni" placeholder="PDF name…" oninput="renameLive(this.value)">
+        </div>
+        <div style="margin-left:auto;display:flex;gap:10px">
+          <button class="btn" onclick="document.getElementById('fi').click()">+ Upload Images</button>
+          <button class="btn accent" onclick="downloadPDF()">⬇ Download PDF</button>
+        </div>
+      </div>
+
+      <div id="ebody">
+        <div id="eleft">
+          <!-- Dropzone -->
+          <div id="dz" onclick="document.getElementById('fi').click()">
+            <h3>Drop images here</h3>
+            <p>or <b>click to upload</b> &nbsp;·&nbsp; <b>Ctrl+V</b> to paste<br>Drag cards to reorder &nbsp;·&nbsp; Click ⊕ between cards to insert</p>
+          </div>
+          <input type="file" id="fi" multiple accept="image/*" onchange="handleUp(event)">
+          <input type="file" id="ii" multiple accept="image/*" onchange="handleIns(event)">
+
+          <!-- Image list -->
+          <div id="isec">
+            <div class="ih">
+              <span>Images</span>
+              <span id="icnt">0 images</span>
+            </div>
+            <div id="il"></div>
+          </div>
+        </div>
+
+        <!-- Preview panel -->
+        <div id="pp">
+          <div id="ph">
+            <span>PDF Preview</span>
+            <button class="btn accent" onclick="downloadPDF()" style="height:34px;padding:0 16px;font-size:0.76rem">⬇ Download</button>
+          </div>
+          <div id="pscroll">
+            <div id="pempty">No images yet</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="mo">
+  <div class="mc">
+    <h3 id="mt">New Folder</h3>
+    <p id="md">Give your folder a name.</p>
+    <input id="mi" placeholder="Enter name…" onkeydown="if(event.key==='Enter')mok()">
+    <div class="ma">
+      <button class="mb c" onclick="cm()">Cancel</button>
+      <button class="mb ok" id="mob" onclick="mok()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+let S={folders:[],pdfs:{},images:{},ui:{openFolders:[],activeFolderId:null,activePdfId:null}};
+let mm=null,rfid=null,insAfter=-1,dragId=null;
+
+// ─── SAFE ELEMENT SETTER ─────────────────────────────────────
+function setStyle(id, prop, val) {
+  const el = document.getElementById(id);
+  if (el) el.style[prop] = val;
+}
+function setDisplay(id, val) { setStyle(id, 'display', val); }
+
+// ─── STORAGE ─────────────────────────────────────────────────
+function sv(){
+  try{
+    const m={folders:S.folders,pdfs:S.pdfs,
+      im:Object.fromEntries(Object.entries(S.images).map(([id,i])=>[id,{id:i.id,name:i.name,size:i.size}])),ui:S.ui};
+    localStorage.setItem('ip_m',JSON.stringify(m));
+    Object.entries(S.images).forEach(([id,img])=>{try{localStorage.setItem('ip_i_'+id,img.dataUrl);}catch(e){}});
+    sb('● saved');
+  }catch(e){sb('⚠ error');}
+}
+function ld(){
+  const r=localStorage.getItem('ip_m');if(!r)return;
+  try{
+    const m=JSON.parse(r);
+    S.folders=m.folders||[];S.pdfs=m.pdfs||{};S.ui=m.ui||{openFolders:[],activeFolderId:null,activePdfId:null};
+    S.images={};
+    Object.entries(m.im||{}).forEach(([id,meta])=>{
+      const d=localStorage.getItem('ip_i_'+id);
+      if(d)S.images[id]={...meta,dataUrl:d};
+      else Object.values(S.pdfs).forEach(p=>{p.imageIds=p.imageIds.filter(i=>i!==id);});
+    });
+  }catch(e){}
+}
+function purge(){
+  const u=new Set();Object.values(S.pdfs).forEach(p=>p.imageIds.forEach(id=>u.add(id)));
+  Object.keys(S.images).forEach(id=>{if(!u.has(id)){delete S.images[id];localStorage.removeItem('ip_i_'+id);}});
+}
+function sb(t){const el=document.getElementById('spill');if(el)el.textContent=t;}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+
+// ─── FOLDERS ─────────────────────────────────────────────────
+function createFolder(name){const id=uid();S.folders.push({id,name,pdfIds:[]});S.ui.openFolders.push(id);sv();rSB();selFolder(id);}
+function delFolder(id){
+  if(!confirm('Delete this folder and all its PDFs?'))return;
+  const f=S.folders.find(f=>f.id===id);if(f)f.pdfIds.forEach(pid=>{delete S.pdfs[pid];});
+  S.folders=S.folders.filter(f=>f.id!==id);S.ui.openFolders=S.ui.openFolders.filter(i=>i!==id);
+  if(S.ui.activeFolderId===id){S.ui.activeFolderId=null;S.ui.activePdfId=null;}
+  sv();rSB();if(!S.ui.activePdfId)showEs();
+}
+function renFolder(id,name){const f=S.folders.find(f=>f.id===id);if(f){f.name=name;sv();rSB();}}
+function togFolder(id){const i=S.ui.openFolders.indexOf(id);if(i>=0)S.ui.openFolders.splice(i,1);else S.ui.openFolders.push(id);sv();rSB();}
+function selFolder(id){
+  S.ui.activeFolderId=id;if(!S.ui.openFolders.includes(id))S.ui.openFolders.push(id);
+  sv();rSB();setDisplay('npb','');
+}
+
+// ─── PDFS ─────────────────────────────────────────────────────
+function createPdf(fid,name){
+  const id=uid();S.pdfs[id]={id,name,folderId:fid,imageIds:[]};
+  const f=S.folders.find(f=>f.id===fid);if(f)f.pdfIds.push(id);
+  sv();rSB();selPdf(id);
+}
+function delPdf(pid){
+  if(!confirm('Delete this PDF?'))return;
+  const pdf=S.pdfs[pid];if(!pdf)return;
+  const f=S.folders.find(f=>f.id===pdf.folderId);if(f)f.pdfIds=f.pdfIds.filter(i=>i!==pid);
+  delete S.pdfs[pid];purge();
+  if(S.ui.activePdfId===pid){S.ui.activePdfId=null;showEs();}
+  sv();rSB();
+}
+function renameLive(val){
+  const pid=S.ui.activePdfId;if(!pid||!S.pdfs[pid])return;
+  S.pdfs[pid].name=val;sb('saving…');clearTimeout(window._st);window._st=setTimeout(()=>{sv();rSB();},600);
+}
+function selPdf(id){
+  S.ui.activePdfId=id;const pdf=S.pdfs[id];if(!pdf)return;
+  S.ui.activeFolderId=pdf.folderId;if(!S.ui.openFolders.includes(pdf.folderId))S.ui.openFolders.push(pdf.folderId);
+  sv();rSB();rE();
+}
+
+// ─── IMAGES ──────────────────────────────────────────────────
+async function addImgs(files,after){
+  const pid=S.ui.activePdfId;if(!pid)return;
+  const pdf=S.pdfs[pid];const ids=[];
+  for(const f of files){
+    if(!f.type.startsWith('image/'))continue;
+    const du=await rdDU(f);const id=uid();S.images[id]={id,name:f.name,size:f.size,dataUrl:du};ids.push(id);
+  }
+  if(after!==undefined&&after>=0)pdf.imageIds.splice(after+1,0,...ids);else pdf.imageIds.push(...ids);
+  sv();rE();toast(`${ids.length} image${ids.length>1?'s':''} added`);
+}
+function remImg(id){const pid=S.ui.activePdfId;if(!pid)return;S.pdfs[pid].imageIds=S.pdfs[pid].imageIds.filter(i=>i!==id);purge();sv();rE();}
+
+function mvUp(id){
+  const pid=S.ui.activePdfId;
+  if(!pid||!S.pdfs[pid])return;
+  const ids=S.pdfs[pid].imageIds;
+  const i=ids.indexOf(id);
+  if(i<=0)return;
+  [ids[i-1],ids[i]]=[ids[i],ids[i-1]];
+  sv();rE();
+}
+function mvDn(id){
+  const pid=S.ui.activePdfId;
+  if(!pid||!S.pdfs[pid])return;
+  const ids=S.pdfs[pid].imageIds;
+  const i=ids.indexOf(id);
+  if(i<0||i>=ids.length-1)return;
+  [ids[i+1],ids[i]]=[ids[i],ids[i+1]];
+  sv();rE();
+}
+
+function rdDU(f){return new Promise((r,j)=>{const fr=new FileReader();fr.onload=e=>r(e.target.result);fr.onerror=j;fr.readAsDataURL(f);});}
+
+// file handlers
+async function handleUp(e){await addImgs(Array.from(e.target.files));e.target.value='';}
+async function handleIns(e){await addImgs(Array.from(e.target.files),insAfter);e.target.value='';}
+function trigIns(idx){insAfter=idx;document.getElementById('ii').click();}
+
+document.addEventListener('paste',async e=>{
+  if(!S.ui.activePdfId)return;
+  const files=Array.from(e.clipboardData.items).filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);
+  if(files.length)await addImgs(files);
+});
+const dzel=document.getElementById('dz');
+dzel.addEventListener('dragover',e=>{e.preventDefault();dzel.classList.add('dg');});
+dzel.addEventListener('dragleave',()=>dzel.classList.remove('dg'));
+dzel.addEventListener('drop',async e=>{
+  e.preventDefault();dzel.classList.remove('dg');if(!S.ui.activePdfId)return;
+  const files=Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/'));if(files.length)await addImgs(files);
+});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',async e=>{
+  e.preventDefault();if(!S.ui.activePdfId)return;
+  const files=Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/'));if(files.length)await addImgs(files);
+});
+
+// drag reorder
+function dStart(e,id){dragId=id;e.currentTarget.classList.add('dragging');}
+function dOver(e,id){e.preventDefault();if(id!==dragId)e.currentTarget.classList.add('dt');}
+function dLeave(e){e.currentTarget.classList.remove('dt');}
+function dDrop(e,tid){
+  e.preventDefault();e.currentTarget.classList.remove('dt');
+  if(!dragId||dragId===tid)return;
+  const ids=S.pdfs[S.ui.activePdfId].imageIds;
+  const si=ids.indexOf(dragId),ti=ids.indexOf(tid);
+  if(si<0||ti<0)return;ids.splice(si,1);ids.splice(ti,0,dragId);
+  dragId=null;sv();rE();
+}
+function dDropIz(e,after){
+  e.preventDefault();e.currentTarget.classList.remove('doi');
+  if(!dragId)return;
+  const ids=S.pdfs[S.ui.activePdfId].imageIds;
+  const si=ids.indexOf(dragId);if(si<0)return;
+  ids.splice(si,1);const ni=after<0?0:Math.min(after,ids.length);ids.splice(ni,0,dragId);
+  dragId=null;sv();rE();
+}
+document.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.ic').forEach(c=>c.classList.remove('dragging','dt'));});
+
+// ─── RENDER SIDEBAR ───────────────────────────────────────────
+function rSB(){
+  const el=document.getElementById('folder-list');
+  if(!S.folders.length){el.innerHTML='<div class="sb-empty">No folders yet.<br>Click + to create one.</div>';return;}
+  el.innerHTML=S.folders.map(folder=>{
+    const open=S.ui.openFolders.includes(folder.id);
+    const af=S.ui.activeFolderId===folder.id;
+    const phtml=folder.pdfIds.map(pid=>{
+      const pdf=S.pdfs[pid];if(!pdf)return'';
+      const ap=S.ui.activePdfId===pid;
+      return`<div class="pr${ap?' ap':''}" onclick="selPdf('${pid}')">
+        <div class="pdot"></div>
+        <div class="pn" title="${e$(pdf.name)}">${e$(pdf.name)}</div>
+        <span class="pc">${pdf.imageIds.length}</span>
+        <button class="px" onclick="event.stopPropagation();delPdf('${pid}')">✕</button>
+      </div>`;
+    }).join('');
+    return`<div class="fw">
+      <div class="fr${af?' af':''}" onclick="togFolder('${folder.id}')">
+        <span class="farr${open?' o':''}">▶</span>
+        <span class="fic">${open?'📂':'📁'}</span>
+        <span class="fn">${e$(folder.name)}</span>
+        <span class="fc">${folder.pdfIds.length}</span>
+        <div class="fac">
+          <button class="fab" onclick="event.stopPropagation();showRF('${folder.id}')" title="Rename">✏</button>
+          <button class="fab" onclick="event.stopPropagation();selFolder('${folder.id}');showNP()" title="Add PDF">+</button>
+          <button class="fab d" onclick="event.stopPropagation();delFolder('${folder.id}')" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="pl${open?' o':''}">
+        ${phtml}
+        <div class="new-pr" onclick="selFolder('${folder.id}');showNP()">＋ New PDF</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── RENDER EDITOR ────────────────────────────────────────────
+function rE(){
+  const pid=S.ui.activePdfId;if(!pid||!S.pdfs[pid]){showEs();return;}
+  const pdf=S.pdfs[pid];const folder=S.folders.find(f=>f.id===pdf.folderId);
+  const esEl=document.getElementById('es');
+  const peEl=document.getElementById('pe');
+  if(esEl)esEl.style.display='none';
+  if(peEl)peEl.style.display='flex';
+  setDisplay('dlb','');
+  setDisplay('npb','');
+  const bcEl=document.getElementById('bc');
+  if(bcEl)bcEl.textContent=(folder?folder.name:'')+' /';
+  const pniEl=document.getElementById('pni');
+  if(pniEl)pniEl.value=pdf.name;
+  rIL(pdf);rPrev(pdf);
+}
+function rIL(pdf){
+  const el=document.getElementById('il');
+  if(!el)return;
+  const icntEl=document.getElementById('icnt');
+  if(icntEl)icntEl.textContent=`${pdf.imageIds.length} image${pdf.imageIds.length!==1?'s':''}`;
+  if(!pdf.imageIds.length){el.innerHTML='<div style="font-size:0.72rem;font-weight:600;color:rgba(255,255,255,.22);text-align:center;padding:32px">Drop or paste images above</div>';return;}
+  let h=iz(-1);
+  pdf.imageIds.forEach((imgId,idx)=>{
+    const img=S.images[imgId];if(!img)return;
+    h+=`<div class="ic" draggable="true" data-id="${imgId}"
+      ondragstart="dStart(event,'${imgId}')"
+      ondragover="dOver(event,'${imgId}')"
+      ondragleave="dLeave(event)"
+      ondrop="dDrop(event,'${imgId}')">
+      <span class="dh">⠿</span>
+      <img class="it" src="${img.dataUrl}" alt="">
+      <div class="im">
+        <div class="in2">${idx+1}. ${e$(img.name)}</div>
+        <div class="ii2">${fsz(img.size)}</div>
+      </div>
+      <div class="ia">
+        <div class="ia-row">
+          <button class="ab mv" onclick="mvUp('${imgId}')" title="Move up">↑ Up</button>
+          <button class="ab mv" onclick="mvDn('${imgId}')" title="Move down">↓ Down</button>
+        </div>
+        <div class="ia-row">
+          <button class="ab ins" onclick="trigIns(${idx})" title="Insert after">⊕ Insert after</button>
+        </div>
+        <div class="ia-row">
+          <button class="ab del" onclick="remImg('${imgId}')" title="Remove">✕ Remove</button>
+        </div>
+      </div>
+    </div>${iz(idx)}`;
+  });
+  el.innerHTML=h;
+}
+function iz(after){
+  return`<div class="iz" data-a="${after}"
+    onclick="trigIns(${after})"
+    ondragover="event.preventDefault();this.classList.add('doi')"
+    ondragleave="this.classList.remove('doi')"
+    ondrop="dDropIz(event,${after})"></div>`;
+}
+function rPrev(pdf){
+  const scroll=document.getElementById('pscroll');
+  const empty=document.getElementById('pempty');
+  if(!scroll)return;
+  if(!pdf.imageIds.length){
+    scroll.innerHTML='';
+    if(empty){scroll.appendChild(empty);empty.style.display='flex';}
+    return;
+  }
+  if(empty)empty.style.display='none';
+  scroll.innerHTML=pdf.imageIds.map((id,i)=>{
+    const img=S.images[id];if(!img)return'';
+    return`<div class="ppage"><img src="${img.dataUrl}"><div class="pnum">${i+1}</div></div>`;
+  }).join('');
+}
+function showEs(){
+  const esEl=document.getElementById('es');
+  const peEl=document.getElementById('pe');
+  if(esEl)esEl.style.display='flex';
+  if(peEl)peEl.style.display='none';
+  setDisplay('dlb','none');
+}
+
+// ─── DOWNLOAD PDF ─────────────────────────────────────────────
+async function downloadPDF(){
+  const pid=S.ui.activePdfId;if(!pid)return;
+  const pdf=S.pdfs[pid];if(!pdf.imageIds.length){toast('No images in this PDF');return;}
+  toast('Generating PDF…');
+  const{jsPDF}=window.jspdf;let doc=null;
+  for(const imgId of pdf.imageIds){
+    const img=S.images[imgId];if(!img)continue;
+    const d=await iDims(img.dataUrl);
+    const mW=595,mH=842;let pw=mW,ph=Math.round(mW*d.h/d.w);
+    if(ph>mH){ph=mH;pw=Math.round(mH*d.w/d.h);}
+    const ori=pw>ph?'l':'p';
+    if(!doc)doc=new jsPDF({orientation:ori,unit:'pt',format:[pw,ph]});else doc.addPage([pw,ph],ori);
+    doc.addImage(img.dataUrl,img.dataUrl.startsWith('data:image/png')?'PNG':'JPEG',0,0,pw,ph);
+  }
+  doc.save((pdf.name||'document')+'.pdf');toast('PDF downloaded!');
+}
+function iDims(src){return new Promise(r=>{const i=new Image();i.onload=()=>r({w:i.naturalWidth,h:i.naturalHeight});i.src=src;});}
+
+// ─── MODAL ────────────────────────────────────────────────────
+function showNF(){mm='folder';document.getElementById('mt').textContent='New Folder';document.getElementById('md').textContent='Give your folder a name to organise your PDFs.';document.getElementById('mi').value='';document.getElementById('mob').textContent='Create';document.getElementById('mo').classList.add('open');setTimeout(()=>document.getElementById('mi').focus(),50);}
+function showNP(){if(!S.ui.activeFolderId){showNF();return;}mm='pdf';document.getElementById('mt').textContent='New PDF';document.getElementById('md').textContent='Give this PDF a name.';document.getElementById('mi').value='';document.getElementById('mob').textContent='Create';document.getElementById('mo').classList.add('open');setTimeout(()=>document.getElementById('mi').focus(),50);}
+function showRF(id){rfid=id;mm='ren';const f=S.folders.find(f=>f.id===id);document.getElementById('mt').textContent='Rename Folder';document.getElementById('md').textContent='Enter a new name.';document.getElementById('mi').value=f?f.name:'';document.getElementById('mob').textContent='Rename';document.getElementById('mo').classList.add('open');setTimeout(()=>{const i=document.getElementById('mi');i.focus();i.select();},50);}
+function cm(){document.getElementById('mo').classList.remove('open');mm=null;rfid=null;}
+function mok(){const v=document.getElementById('mi').value.trim();if(!v)return;if(mm==='folder')createFolder(v);else if(mm==='pdf')createPdf(S.ui.activeFolderId,v);else if(mm==='ren')renFolder(rfid,v);cm();}
+function showNewFolderModal(){showNF();}
+function showNewPdfModal(){showNP();}
+
+document.getElementById('mo').addEventListener('click',e=>{if(e.target===document.getElementById('mo'))cm();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cm();});
+
+// ─── TOAST ────────────────────────────────────────────────────
+let _tt=null;
+function toast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2600);}
+
+// ─── UTILS ────────────────────────────────────────────────────
+function e$(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fsz(b){if(!b)return'';if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB';}
+
+// ─── BOOT ─────────────────────────────────────────────────────
+ld();rSB();
+if(S.ui.activePdfId&&S.pdfs[S.ui.activePdfId])rE();
+else if(S.ui.activeFolderId)setDisplay('npb','');
+</script>
+</body>
+</html>
